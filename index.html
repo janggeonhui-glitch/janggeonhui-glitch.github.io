@@ -3,7 +3,7 @@
 <html lang="en">
 <head><meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>subway_tutorial</title><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.1.10/require.min.js"></script>
+<title>서울 지하철, 역마다 성격이 다르다 | 장건희</title><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.1.10/require.min.js"></script>
 <style type="text/css">
     pre { line-height: 125%; }
 td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
@@ -7813,6 +7813,28 @@ a.anchor-link {
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h3 id="%EB%AA%A9%EC%B0%A8">목차<a class="anchor-link" href="#%EB%AA%A9%EC%B0%A8">¶</a></h3><ul>
+<li><a href="#sec1">1. 데이터 수집</a></li>
+<li><a href="#sec2">2. 데이터 정리: wide에서 tidy로</a></li>
+<li><a href="#sec3">3. 탐색적 데이터 분석 (EDA)</a></li>
+<li><a href="#sec4">4. Hypothesis testing: 평일과 휴일은 정말 다른가?</a></li>
+<li><a href="#sec5">5. Feature engineering: 역의 "하루 패턴"을 숫자로 만들기</a></li>
+<li><a href="#sec6">6. K-means clustering: 비슷한 역끼리 묶기</a></li>
+<li><a href="#sec7">7. PCA: 40차원을 2차원 지도로</a></li>
+<li><a href="#sec8">8. 군집 검증: 다른 데이터로 확인하기</a></li>
+<li><a href="#sec9">9. Decision tree: 군집을 간단한 규칙으로 설명하기</a></li>
+<li><a href="#sec10">10. 결론: 데이터로 본 서울</a></li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-2">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="%EB%93%A4%EC%96%B4%EA%B0%80%EB%A9%B0:-%EC%99%9C-%EC%A7%80%ED%95%98%EC%B2%A0-%EB%8D%B0%EC%9D%B4%ED%84%B0%EC%9D%B8%EA%B0%80">들어가며: 왜 지하철 데이터인가<a class="anchor-link" href="#%EB%93%A4%EC%96%B4%EA%B0%80%EB%A9%B0:-%EC%99%9C-%EC%A7%80%ED%95%98%EC%B2%A0-%EB%8D%B0%EC%9D%B4%ED%84%B0%EC%9D%B8%EA%B0%80">¶</a></h2><p>평일 아침 8시, 2호선 신림역 승강장에는 열차를 두세 대 보내고 나서야 겨우 탈 수 있을 만큼 사람이 몰립니다. 같은 시각 여의도역에서는 반대로 사람들이 쏟아져 내립니다. 서울에 사는 사람이라면 누구나 경험으로 알고 있는 장면이지만, 이 차이를 <strong>숫자로</strong> 보여 줄 수 있을까요? 그리고 서울의 500개가 넘는 역을 사람의 직관 없이 데이터만으로 "주거지 역"과 "업무지 역"으로 나눌 수 있을까요?</p>
 <p>이 튜토리얼에서 사용하는 데이터 기준으로 서울 지하철(1호선부터 9호선, 서울시 관할 구간)에서는 <strong>한 달에 약 2억 5천만 번, 하루 평균 약 840만 번</strong>의 승차가 일어납니다. 이 거대한 이동 기록에는 사람들이 어디에 살고 어디에서 일하는지, 주말에는 어디로 놀러 가는지가 그대로 담겨 있습니다. 이런 정보는 여러 분야에서 쓰입니다.</p>
 <ul>
@@ -7834,7 +7856,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=cell-2">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=cell-3">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7874,12 +7896,13 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-3">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-4">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p><a id="sec1"></a></p>
 <h2 id="1.-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%88%98%EC%A7%91">1. 데이터 수집<a class="anchor-link" href="#1.-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%88%98%EC%A7%91">¶</a></h2><p>이 튜토리얼은 <a href="https://data.seoul.go.kr">서울 열린데이터광장</a>에서 제공하는 두 가지 공공데이터를 사용합니다. 둘 다 교통카드(선후불 카드와 1회용 카드) 태그 기록을 집계한 것입니다.</p>
 <table>
 <thead>
@@ -7907,7 +7930,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-4">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-5">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8044,7 +8067,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-5">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-6">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8219,13 +8242,14 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-6">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-7">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p>API는 소량의 최신 데이터를 자동으로 받을 때 편리하지만, 몇 년 치 데이터를 한 번에 분석할 때는 사이트에서 CSV 파일을 내려받는 편이 빠릅니다. 위에서 정의한 <code>read_korean_csv</code> 함수는 한국 공공데이터에서 자주 생기는 두 가지 문제를 처리합니다. 하나는 파일마다 인코딩이 UTF-8이거나 CP949로 다르다는 점이고, 다른 하나는 줄 끝에 쉼표가 붙어 있어 열이 한 칸씩 밀리는 문제입니다.</p>
+<p><a id="sec2"></a></p>
 <h2 id="2.-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%A0%95%EB%A6%AC:-wide%EC%97%90%EC%84%9C-tidy%EB%A1%9C">2. 데이터 정리: wide에서 tidy로<a class="anchor-link" href="#2.-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%A0%95%EB%A6%AC:-wide%EC%97%90%EC%84%9C-tidy%EB%A1%9C">¶</a></h2><p>위 표를 보면 한 행에 한 역의 한 달 기록이 들어 있고, <strong>시간대와 승차/하차 구분이 열 이름 안에</strong> 들어 있습니다("07시-08시 승차인원" 같은 식으로 48개 열). 사람이 보기에는 편하지만 분석하기에는 불편한 <strong>wide 형태</strong>입니다. 예를 들어 "08시 하차 인원이 많은 역"을 찾으려면 특정 열 이름을 직접 골라야 합니다.</p>
 <p>Hadley Wickham의 <a href="https://www.jstatsoft.org/article/view/v059i10">Tidy Data</a> 원칙에 따르면 깔끔한 데이터는 다음 세 가지를 만족합니다.</p>
 <ol>
@@ -8238,7 +8262,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-7">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-8">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8374,7 +8398,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-8">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-9">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8386,7 +8410,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-9">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-10">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8430,7 +8454,7 @@ dtype: int64
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-10">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-11">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8527,17 +8551,18 @@ dtype: int64
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-11">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-12">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p><a id="sec3"></a></p>
 <h2 id="3.-%ED%83%90%EC%83%89%EC%A0%81-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EB%B6%84%EC%84%9D-(EDA)">3. 탐색적 데이터 분석 (EDA)<a class="anchor-link" href="#3.-%ED%83%90%EC%83%89%EC%A0%81-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EB%B6%84%EC%84%9D-(EDA)">¶</a></h2><p>모델을 만들기 전에 데이터를 직접 눈으로 보는 단계입니다. 먼저 서울 지하철 전체의 시간대별 승하차 인원을 그려 보겠습니다.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-12">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-13">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8583,7 +8608,7 @@ dtype: int64
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-13">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-14">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8594,7 +8619,7 @@ dtype: int64
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-14">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-15">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8648,7 +8673,7 @@ Name: monthly_riders, dtype: float64
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-15">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-16">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8659,7 +8684,7 @@ Name: monthly_riders, dtype: float64
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-16">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-17">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8705,7 +8730,7 @@ Name: monthly_riders, dtype: float64
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-17">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-18">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8721,12 +8746,13 @@ Name: monthly_riders, dtype: float64
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-18">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-19">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p><a id="sec4"></a></p>
 <h2 id="4.-Hypothesis-testing:-%ED%8F%89%EC%9D%BC%EA%B3%BC-%ED%9C%B4%EC%9D%BC%EC%9D%80-%EC%A0%95%EB%A7%90-%EB%8B%A4%EB%A5%B8%EA%B0%80?">4. Hypothesis testing: 평일과 휴일은 정말 다른가?<a class="anchor-link" href="#4.-Hypothesis-testing:-%ED%8F%89%EC%9D%BC%EA%B3%BC-%ED%9C%B4%EC%9D%BC%EC%9D%80-%EC%A0%95%EB%A7%90-%EB%8B%A4%EB%A5%B8%EA%B0%80?">¶</a></h2><p>직관적으로는 출퇴근이 없는 휴일에 지하철 이용객이 줄어들 것 같습니다. 하지만 일부 역(관광지, 번화가)은 오히려 휴일에 붐빌 수도 있습니다. "평균적으로 차이가 있다"고 말하려면 이것이 우연히 생긴 차이가 아니라는 것을 <strong>통계적으로 검정</strong>해야 합니다.</p>
 <p><strong>가설 설정</strong></p>
 <ul>
@@ -8739,7 +8765,7 @@ Name: monthly_riders, dtype: float64
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-19">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-20">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8832,7 +8858,7 @@ Name: monthly_riders, dtype: float64
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-20">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-21">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8887,7 +8913,7 @@ Name: 일 수, dtype: int64
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-21">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-22">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8933,7 +8959,7 @@ Wilcoxon signed-rank: W = 4,044, p = 1.72e-78
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-22">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-23">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9009,7 +9035,7 @@ station
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-23">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-24">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9026,12 +9052,13 @@ station
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-24">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-25">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p><a id="sec5"></a></p>
 <h2 id="5.-Feature-engineering:-%EC%97%AD%EC%9D%98-%22%ED%95%98%EB%A3%A8-%ED%8C%A8%ED%84%B4%22%EC%9D%84-%EC%88%AB%EC%9E%90%EB%A1%9C-%EB%A7%8C%EB%93%A4%EA%B8%B0">5. Feature engineering: 역의 "하루 패턴"을 숫자로 만들기<a class="anchor-link" href="#5.-Feature-engineering:-%EC%97%AD%EC%9D%98-%22%ED%95%98%EB%A3%A8-%ED%8C%A8%ED%84%B4%22%EC%9D%84-%EC%88%AB%EC%9E%90%EB%A1%9C-%EB%A7%8C%EB%93%A4%EA%B8%B0">¶</a></h2><p>머신러닝 모델은 그래프를 볼 수 없으므로, 앞에서 눈으로 확인한 "패턴의 모양"을 숫자 벡터로 바꿔야 합니다. 이 과정을 <strong>feature engineering</strong>이라고 하며, 모델의 성능은 알고리즘보다 feature를 어떻게 만드느냐에 더 크게 좌우되는 경우가 많습니다.</p>
 <p>여기서는 각 역에 대해 다음과 같은 40개의 feature를 만들었습니다.</p>
 <ul>
@@ -9047,7 +9074,7 @@ station
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-25">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-26">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9196,7 +9223,7 @@ feature 수: 40
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-26">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-27">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9365,7 +9392,7 @@ feature 수: 40
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-27">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-28">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9397,13 +9424,14 @@ feature 수: 40
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-28">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-29">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p>출근 지수의 극단을 보면 장암, 계양, 까치산처럼 서울 외곽과 경계 지역의 주거지 역이 −0.8 정도이고, 종각, 시청, 광화문, 여의도처럼 도심과 여의도 업무지구의 역이 +0.9에 가깝습니다. 분포는 −0.8부터 +0.9까지 넓게 이어져 있어서, 역의 성격이 "주거지 아니면 업무지"라는 두 가지로 깔끔하게 나뉘기보다는 <strong>연속적인 스펙트럼</strong>에 가깝다는 것을 알 수 있습니다.</p>
+<p><a id="sec6"></a></p>
 <h2 id="6.-K-means-clustering:-%EB%B9%84%EC%8A%B7%ED%95%9C-%EC%97%AD%EB%81%BC%EB%A6%AC-%EB%AC%B6%EA%B8%B0">6. K-means clustering: 비슷한 역끼리 묶기<a class="anchor-link" href="#6.-K-means-clustering:-%EB%B9%84%EC%8A%B7%ED%95%9C-%EC%97%AD%EB%81%BC%EB%A6%AC-%EB%AC%B6%EA%B8%B0">¶</a></h2><p>이제 40개 feature를 사용해 비슷한 패턴의 역끼리 묶어 보겠습니다. <a href="https://scikit-learn.org/stable/modules/clustering.html#k-means">k-means</a>는 가장 널리 쓰이는 군집화 알고리즘으로, 다음 두 단계를 반복합니다.</p>
 <ol>
 <li>각 역을 가장 가까운 군집 중심(centroid)에 배정합니다.</li>
@@ -9418,7 +9446,7 @@ feature 수: 40
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-29">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-30">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9477,7 +9505,7 @@ k = 8: silhouette = 0.243
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-30">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-31">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9488,7 +9516,7 @@ k = 8: silhouette = 0.243
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-31">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-32">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9608,7 +9636,7 @@ k = 8: silhouette = 0.243
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-32">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-33">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9642,7 +9670,7 @@ k = 8: silhouette = 0.243
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-33">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-34">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9685,7 +9713,7 @@ k = 8: silhouette = 0.243
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-34">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-35">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9739,22 +9767,95 @@ k = 8: silhouette = 0.243
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-35">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-36">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="7.-PCA:-40%EC%B0%A8%EC%9B%90%EC%9D%84-2%EC%B0%A8%EC%9B%90-%EC%A7%80%EB%8F%84%EB%A1%9C">7. PCA: 40차원을 2차원 지도로<a class="anchor-link" href="#7.-PCA:-40%EC%B0%A8%EC%9B%90%EC%9D%84-2%EC%B0%A8%EC%9B%90-%EC%A7%80%EB%8F%84%EB%A1%9C">¶</a></h2><p>군집화는 40차원 공간에서 이루어졌기 때문에 결과를 직접 눈으로 볼 수 없습니다. <a href="https://scikit-learn.org/stable/modules/decomposition.html#pca">Principal Component Analysis (PCA)</a>는 데이터의 분산을 가장 많이 설명하는 방향(principal component)을 찾아, 고차원 데이터를 정보 손실을 최소화하면서 저차원으로 줄여 줍니다. 여기서는 40개 feature를 두 개의 축으로 줄여 역들을 평면 위에 찍어 보겠습니다.</p>
+<h3 id="k-=-2%EC%98%80%EB%8B%A4%EB%A9%B4-%EC%96%B4%EB%96%BB%EA%B2%8C-%EB%82%98%EB%89%98%EC%97%88%EC%9D%84%EA%B9%8C?">k = 2였다면 어떻게 나뉘었을까?<a class="anchor-link" href="#k-=-2%EC%98%80%EB%8B%A4%EB%A9%B4-%EC%96%B4%EB%96%BB%EA%B2%8C-%EB%82%98%EB%89%98%EC%97%88%EC%9D%84%EA%B9%8C?">¶</a></h3><p>앞에서 silhouette score만 보면 k = 2가 가장 좋았습니다. k = 4를 고른 이유를 말로만 설명하지 않고 직접 확인해 보겠습니다. 아래 코드는 k = 2로 다시 군집화한 뒤, 그 결과를 k = 4 군집과 교차표로 비교합니다.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-36">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-37">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
 <div class="jp-InputPrompt jp-InputArea-prompt">In [21]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">km2</span> <span class="o">=</span> <span class="n">KMeans</span><span class="p">(</span><span class="n">n_clusters</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">n_init</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="n">RANDOM_STATE</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+<span class="n">k2_labels</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">km2</span><span class="o">.</span><span class="n">labels_</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">summary</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+<span class="c1"># 출근 지수가 낮은 군집을 0번으로 맞춘다</span>
+<span class="k">if</span> <span class="n">summary</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">k2_labels</span><span class="p">)[</span><span class="s2">"commute_index"</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="o">.</span><span class="n">idxmin</span><span class="p">()</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+    <span class="n">k2_labels</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">k2_labels</span>
+
+<span class="n">compare</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">crosstab</span><span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s2">"cluster"</span><span class="p">]</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">CLUSTER_NAMES</span><span class="p">),</span> <span class="n">k2_labels</span><span class="o">.</span><span class="n">map</span><span class="p">({</span><span class="mi">0</span><span class="p">:</span> <span class="s2">"k2-A"</span><span class="p">,</span> <span class="mi">1</span><span class="p">:</span> <span class="s2">"k2-B"</span><span class="p">}),</span>
+                      <span class="n">rownames</span><span class="o">=</span><span class="p">[</span><span class="s2">"k = 4 군집"</span><span class="p">],</span> <span class="n">colnames</span><span class="o">=</span><span class="p">[</span><span class="s2">"k = 2 군집"</span><span class="p">])</span>
+<span class="n">compare</span> <span class="o">=</span> <span class="n">compare</span><span class="o">.</span><span class="n">loc</span><span class="p">[[</span><span class="n">CLUSTER_NAMES</span><span class="p">[</span><span class="n">c</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">K</span><span class="p">)]]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">compare</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]:</span>
+    <span class="n">members</span> <span class="o">=</span> <span class="n">summary</span><span class="o">.</span><span class="n">index</span><span class="p">[</span><span class="n">k2_labels</span> <span class="o">==</span> <span class="n">g</span><span class="p">]</span>
+    <span class="n">top</span> <span class="o">=</span> <span class="n">station_total</span><span class="p">[</span><span class="n">members</span><span class="p">]</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">ascending</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">8</span><span class="p">)</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"k2-</span><span class="si">{</span><span class="s1">'AB'</span><span class="p">[</span><span class="n">g</span><span class="p">]</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">members</span><span class="p">)</span><span class="si">}</span><span class="s2">개 역, 평균 출근 지수 </span><span class="si">{</span><span class="n">summary</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">members</span><span class="p">,</span><span class="w"> </span><span class="s1">'commute_index'</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">): </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">top</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>k = 2 군집   k2-A  k2-B
+k = 4 군집             
+주거형         171     0
+주거·환승 혼합형   169    10
+번화가·거점형      10    90
+업무형           0    66 
+
+k2-A (350개 역, 평균 출근 지수 -0.41): 사당, 신림, 구로디지털단지, 건대입구, 신도림, 서울대입구, 노원, 청량리
+k2-B (166개 역, 평균 출근 지수 0.37): 서울역, 잠실, 홍대입구, 고속터미널, 강남, 선릉, 성수, 여의도
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-38">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p>결과는 예상대로입니다. k = 2는 역을 **출근 지수가 낮은 350개 역(k2-A)**과 **높은 166개 역(k2-B)**으로 나눌 뿐입니다. 교차표를 보면 k2-A는 주거형과 혼합형을 거의 그대로 합친 것이고, k2-B는 번화가·거점형과 업무형을 합친 것입니다. k = 4 군집은 k = 2 군집을 거의 그대로 한 번 더 쪼갠 구조여서 (경계에 있는 20개 역만 예외), 두 결과가 서로 모순되지 않습니다.</p>
+<p>문제는 k2-B 안에 <strong>강남, 선릉, 여의도 같은 업무지구와 홍대입구, 잠실, 서울역 같은 번화가·교통 거점이 한데 섞여 있다</strong>는 점입니다. 둘 다 "아침에 사람이 내리는 역"이라는 공통점은 있지만, 성격은 전혀 다릅니다. 실제로 8절에서 보겠지만, 휴일/평일 이용 비율의 중앙값은 업무형이 0.52, 번화가·거점형이 0.77로 네 군집 중 가장 차이가 큰 두 군집입니다. k = 2는 이 둘을 같은 군집으로 묶어 버립니다.</p>
+<p>정리하면, silhouette score가 높다는 것은 "경계가 깔끔하다"는 뜻이지 "의미 있는 구분을 많이 담고 있다"는 뜻은 아닙니다. k = 2의 높은 점수는 출근 지수 축 하나로 나뉘는 큰 구분이 뚜렷하다는 사실을 반영할 뿐이고, 이 튜토리얼의 질문(역마다 성격이 어떻게 다른가)에 답하려면 그 안을 한 단계 더 나눈 k = 4가 더 쓸모 있습니다.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-39">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p><a id="sec7"></a></p>
+<h2 id="7.-PCA:-40%EC%B0%A8%EC%9B%90%EC%9D%84-2%EC%B0%A8%EC%9B%90-%EC%A7%80%EB%8F%84%EB%A1%9C">7. PCA: 40차원을 2차원 지도로<a class="anchor-link" href="#7.-PCA:-40%EC%B0%A8%EC%9B%90%EC%9D%84-2%EC%B0%A8%EC%9B%90-%EC%A7%80%EB%8F%84%EB%A1%9C">¶</a></h2><p>군집화는 40차원 공간에서 이루어졌기 때문에 결과를 직접 눈으로 볼 수 없습니다. <a href="https://scikit-learn.org/stable/modules/decomposition.html#pca">Principal Component Analysis (PCA)</a>는 데이터의 분산을 가장 많이 설명하는 방향(principal component)을 찾아, 고차원 데이터를 정보 손실을 최소화하면서 저차원으로 줄여 줍니다. 여기서는 40개 feature를 두 개의 축으로 줄여 역들을 평면 위에 찍어 보겠습니다.</p>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-40">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [22]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">pca</span> <span class="o">=</span> <span class="n">PCA</span><span class="p">(</span><span class="n">n_components</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="n">RANDOM_STATE</span><span class="p">)</span>
@@ -9805,12 +9906,12 @@ k = 8: silhouette = 0.243
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-37">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-41">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [22]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [23]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="c1"># PC1, PC2가 무엇을 뜻하는지: 각 feature의 가중치(loading)가 큰 것부터 확인</span>
@@ -9847,7 +9948,7 @@ PC1과 출근 지수의 상관계수: 0.981
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-38">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-42">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9863,12 +9964,13 @@ PC1과 출근 지수의 상관계수: 0.981
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-39">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-43">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p><a id="sec8"></a></p>
 <h2 id="8.-%EA%B5%B0%EC%A7%91-%EA%B2%80%EC%A6%9D:-%EB%8B%A4%EB%A5%B8-%EB%8D%B0%EC%9D%B4%ED%84%B0%EB%A1%9C-%ED%99%95%EC%9D%B8%ED%95%98%EA%B8%B0">8. 군집 검증: 다른 데이터로 확인하기<a class="anchor-link" href="#8.-%EA%B5%B0%EC%A7%91-%EA%B2%80%EC%A6%9D:-%EB%8B%A4%EB%A5%B8-%EB%8D%B0%EC%9D%B4%ED%84%B0%EB%A1%9C-%ED%99%95%EC%9D%B8%ED%95%98%EA%B8%B0">¶</a></h2><p>Unsupervised learning의 결과는 "정답"과 비교할 수 없기 때문에, 그럴듯해 보인다고 바로 믿으면 안 됩니다. 좋은 검증 방법은 <strong>군집화에 사용하지 않은 다른 데이터</strong>로 군집이 의미 있는 차이를 보이는지 확인하는 것입니다.</p>
 <p>군집화에는 시간대별 데이터만 사용했고, 일별 데이터의 휴일/평일 비율은 전혀 사용하지 않았습니다. 만약 군집이 실제 역의 성격을 반영한다면, 업무형 역은 휴일에 크게 비고 번화가·거점형 역은 덜 빌 것입니다. 이를 검정합니다.</p>
 <ul>
@@ -9879,12 +9981,12 @@ PC1과 출근 지수의 상관계수: 0.981
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-40">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-44">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [23]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [24]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="c1"># 일별 데이터에서 구한 휴일/평일 비율을 군집 정보와 합친다 (역 이름 기준 inner join)</span>
@@ -9941,7 +10043,7 @@ cluster
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-41">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-45">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9960,23 +10062,24 @@ cluster
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-42">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-46">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p><a id="sec9"></a></p>
 <h2 id="9.-Decision-tree:-%EA%B5%B0%EC%A7%91%EC%9D%84-%EA%B0%84%EB%8B%A8%ED%95%9C-%EA%B7%9C%EC%B9%99%EC%9C%BC%EB%A1%9C-%EC%84%A4%EB%AA%85%ED%95%98%EA%B8%B0">9. Decision tree: 군집을 간단한 규칙으로 설명하기<a class="anchor-link" href="#9.-Decision-tree:-%EA%B5%B0%EC%A7%91%EC%9D%84-%EA%B0%84%EB%8B%A8%ED%95%9C-%EA%B7%9C%EC%B9%99%EC%9C%BC%EB%A1%9C-%EC%84%A4%EB%AA%85%ED%95%98%EA%B8%B0">¶</a></h2><p>k-means의 결과는 "이 역은 군집 3"이라는 번호만 알려 줄 뿐, <strong>왜</strong> 그 군집인지는 말해 주지 않습니다. 이 결과를 다른 사람에게 설명하려면 사람이 이해할 수 있는 규칙이 필요합니다. 이를 위해 <strong>supervised learning</strong> 모델인 <a href="https://scikit-learn.org/stable/modules/tree.html">decision tree</a>를 사용합니다. k-means가 만든 군집을 label로 삼고, 해석하기 쉬운 6개의 요약 지표(아침 승차 비율, 아침 하차 비율, 저녁 승차 비율, 심야 승차 비율, 이용객 규모, 휴일/평일 비율)로 이 label을 예측하게 합니다.</p>
 <p>Decision tree는 매 단계에서 information gain(또는 Gini impurity 감소)이 가장 큰 질문을 골라 데이터를 둘로 나눕니다. 나무가 깊어질수록 training data는 더 잘 맞추지만, 너무 깊으면 overfitting이 생기고 해석도 어려워집니다. 그래서 <code>max_depth</code>를 1부터 5까지 바꿔 가며 <strong>5-fold cross-validation</strong> accuracy를 비교했습니다.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-43">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-47">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [24]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [25]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">FEATURES</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"am_on"</span><span class="p">,</span> <span class="s2">"am_off"</span><span class="p">,</span> <span class="s2">"pm_on"</span><span class="p">,</span> <span class="s2">"night_on"</span><span class="p">,</span> <span class="s2">"log_total"</span><span class="p">,</span> <span class="s2">"weekend_ratio"</span><span class="p">]</span>
@@ -10010,12 +10113,12 @@ max_depth = 5: 5-fold CV accuracy = 0.890 ± 0.009
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-44">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cell-48">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [25]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [26]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">final_tree</span> <span class="o">=</span> <span class="n">DecisionTreeClassifier</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="n">RANDOM_STATE</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_tree</span><span class="p">,</span> <span class="n">y_tree</span><span class="p">)</span>
@@ -10087,7 +10190,7 @@ dtype: float64
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-45">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-49">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10105,12 +10208,13 @@ dtype: float64
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-46">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cell-50">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p><a id="sec10"></a></p>
 <h2 id="10.-%EA%B2%B0%EB%A1%A0:-%EB%8D%B0%EC%9D%B4%ED%84%B0%EB%A1%9C-%EB%B3%B8-%EC%84%9C%EC%9A%B8">10. 결론: 데이터로 본 서울<a class="anchor-link" href="#10.-%EA%B2%B0%EB%A1%A0:-%EB%8D%B0%EC%9D%B4%ED%84%B0%EB%A1%9C-%EB%B3%B8-%EC%84%9C%EC%9A%B8">¶</a></h2><p>이 튜토리얼에서는 서울 지하철의 교통카드 기록만으로 516개 역의 성격을 분석했습니다. 알게 된 점을 정리하면 다음과 같습니다.</p>
 <ol>
 <li><strong>역의 성격은 규모가 아니라 "언제 타고 언제 내리는가"에 있다.</strong> 한 달 이용객이 비슷한 신림과 여의도는 시간대 패턴이 정반대였습니다.</li>
