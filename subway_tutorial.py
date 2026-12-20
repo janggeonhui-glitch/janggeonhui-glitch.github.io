@@ -89,7 +89,7 @@ RANDOM_STATE = 42      # k-means, decision tree 결과를 재현하기 위한 se
 #
 # ### Open API로 데이터 가져오기
 #
-# 열린데이터광장은 같은 데이터를 **REST API**로도 제공합니다. URL에 서비스 이름과 조회 범위, 조회할 월을 넣어 HTTP GET 요청을 보내면 JSON 형식으로 결과가 돌아옵니다. 아래 코드는 [requests](https://requests.readthedocs.io/) 라이브러리로 누구나 쓸 수 있는 `sample` 인증키를 넣어 5개 행만 받아 본 예시입니다. 실제로 전체 데이터를 API로 받으려면 사이트에서 무료 인증키를 발급받아 `sample` 자리에 넣고, 1000행씩 나눠서 여러 번 요청하면 됩니다.
+# 열린데이터광장은 같은 데이터를 **REST API**로도 제공합니다. URL에 서비스 이름과 조회 범위, 조회할 월을 넣어 HTTP GET 요청을 보내면 JSON 형식으로 결과가 돌아옵니다. 아래 코드는 [requests](https://requests.readthedocs.io/) 라이브러리로 누구나 쓸 수 있는 `sample` 인증키를 넣어 5개 행만 받아 본 예시입니다.
 
 # In[ ]:
 
