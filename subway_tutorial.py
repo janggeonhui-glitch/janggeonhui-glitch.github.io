@@ -336,7 +336,7 @@ plt.show()
 
 
 # 일별 데이터: '시간대'가 없는 나머지 CSV (월별 파일 여러 개여도 하나로 합친다)
-daily_paths = sorted(p for p in glob.glob(f"{DATA_DIR}/*.csv") if "시간대" not in p)
+daily_paths = sorted(p for p in glob.glob(f"{DATA_DIR}/*.csv") if "승하차" in p and "시간대" not in p)
 daily_raw = pd.concat([read_korean_csv(p) for p in daily_paths], ignore_index=True)
 print(len(daily_paths), "개 파일,", daily_raw.shape)
 daily_raw.head(3)
@@ -757,6 +757,132 @@ plt.show()
 #
 # **시간대 패턴만으로 만든 군집이, 전혀 다른 데이터인 요일별 이용 변화까지 설명한다**는 것은 군집이 우연히 만들어진 것이 아니라 역의 실제 성격을 포착했다는 강력한 증거입니다.
 
+# ### 외부 데이터로 확인하기: 역 주변에는 정말 직장이 많을까?
+#
+# 휴일 비율 검증은 설득력이 있지만, 결국 같은 지하철 데이터에서 나온 숫자입니다. 그렇다면 "업무형", "주거형"이라는 **이름 자체**가 맞는지는 지하철과 전혀 관계없는 데이터로 확인해야 합니다. 업무형 역 주변에는 직장이 많고, 주거형 역 주변에는 사는 사람이 많아야 합니다.
+#
+# 이를 위해 서울 열린데이터광장의 데이터 세 가지와 행정동 경계 지도를 추가로 사용합니다.
+#
+# - [서울시 역사마스터 정보](https://data.seoul.go.kr/dataList/OA-21232/S/1/datasetView.do): 역마다 위도와 경도
+# - [서울시 사업체현황(산업대분류별/동별) 통계](https://data.seoul.go.kr/dataList/datasetList.do?searchValue=%EC%82%AC%EC%97%85%EC%B2%B4%ED%98%84%ED%99%A9): 행정동마다 일하는 사람 수(종사자 수, 2024년)
+# - [서울시 주민등록인구(동별) 통계](https://data.seoul.go.kr/dataList/datasetList.do?searchValue=%EC%A3%BC%EB%AF%BC%EB%93%B1%EB%A1%9D%EC%9D%B8%EA%B5%AC): 행정동마다 사는 사람 수(2026년 3분기)
+# - [행정동 경계 GeoJSON (vuski/admdongkor)](https://github.com/vuski/admdongkor): 역 좌표가 어느 동 안에 있는지 판정하는 데 사용합니다. 서울 부분만 잘라 `data/seoul_hangjeongdong.geojson`으로 저장했습니다.
+#
+# 각 역이 속한 행정동에서 **"종사자 수 ÷ 거주 인구"**를 계산합니다. 이 값이 1보다 크면 그 동에는 사는 사람보다 일하는 사람이 더 많다는 뜻입니다. 동마다 값의 차이가 수백 배까지 나기 때문에 log10 척도로 비교합니다.
+
+# In[ ]:
+
+
+import io
+import json
+from matplotlib.path import Path as MplPath
+
+
+def read_stat_csv(path):
+    """서울시 통계 CSV를 읽는다. 내려받은 파일의 마지막 줄 따옴표가 잘려 있는 경우를 보정한다."""
+    text = open(path, encoding="utf-8-sig").read().rstrip()
+    if text.count('"') % 2 == 1:
+        text += '"'
+    return pd.read_csv(io.StringIO(text), index_col=False)
+
+
+def add_gu(df):
+    """'동별' 열은 구 이름 다음에 그 구의 동들이 오는 순서이므로, 구 이름을 앞으로 채워 넣는다."""
+    df = df.copy()
+    is_gu = df["동별"].str.endswith("구") & (df["동별"] != "합계")
+    df["구"] = df["동별"].where(is_gu).ffill()
+    return df[~is_gu & (df["동별"] != "합계")]
+
+
+# 1) 행정동별 거주 인구와 종사자 수
+pop = read_stat_csv(f"{DATA_DIR}/주민등록인구(동별).csv")
+pop = add_gu(pop[pop["각세별"] == "합계"])
+pop["인구"] = to_number(pop.iloc[:, 4])
+
+biz = read_stat_csv(f"{DATA_DIR}/사업체현황(산업대분류별_동별).csv")
+biz = add_gu(biz[(biz["산업대분류별"] == "합계") & (biz["구분별"] == "종사자수")])
+biz["종사자"] = to_number(biz.iloc[:, 5])
+
+dong = pop[["구", "동별", "인구"]].merge(biz[["구", "동별", "종사자"]], on=["구", "동별"], how="inner")
+dong["key"] = dong["구"] + " " + dong["동별"]
+print(f"인구와 종사자 수가 모두 있는 행정동: {len(dong)}개")
+
+# 2) 행정동 경계: 동마다 다각형 목록을 만든다
+geo = json.load(open(f"{DATA_DIR}/seoul_hangjeongdong.geojson", encoding="utf-8"))
+polygons = []
+for f in geo["features"]:
+    gu, dname = f["properties"]["adm_nm"].split()[1:3]
+    for poly in f["geometry"]["coordinates"]:          # MultiPolygon
+        polygons.append((f"{gu} {dname}", MplPath(np.array(poly[0]))))
+
+# 3) 역 좌표 → 행정동 (point-in-polygon)
+master = pd.read_csv(f"{DATA_DIR}/서울시 역사마스터 정보.csv", encoding="cp949")
+master["station"] = master["역사명"].map(clean_station_name)
+
+
+def find_dong(lon, lat):
+    for key, path in polygons:
+        if path.contains_point((lon, lat)):
+            return key
+    return None   # 서울 밖
+
+
+master["dong_key"] = [find_dong(lon, lat) for lon, lat in zip(master["경도"], master["위도"])]
+# 같은 이름의 역이 여러 노선에 있으면 서울 안에 있는 좌표 중 가장 많이 나온 동을 쓴다
+station_dong = (master.dropna(subset=["dong_key"])
+                .groupby("station")["dong_key"].agg(lambda s: s.mode()[0]))
+print(f"행정동을 찾은 역: {summary.index.isin(station_dong.index).sum()} / {len(summary)}")
+
+# In[ ]:
+
+
+# 4) 역마다 "종사자 수 ÷ 거주 인구"를 붙이고 군집별로 비교한다
+station_dong_norm = station_dong.str.replace("·", ".", regex=False)   # 경계 파일은 "종로1·2·3·4가동"처럼 가운뎃점을 쓴다
+ratio = dong.set_index("key").eval("종사자 / 인구")
+ext = summary[["cluster"]].join(station_dong_norm.rename("dong_key"), how="inner")
+ext["job_ratio"] = ext["dong_key"].map(ratio)
+unmatched = ext["job_ratio"].isna().sum()
+ext = ext.dropna(subset=["job_ratio"])
+ext["log_job_ratio"] = np.log10(ext["job_ratio"])
+print(f"분석에 쓴 역: {len(ext)}개 (동 이름이 통계와 맞지 않아 빠진 역 {unmatched}개)")
+
+groups = [g["log_job_ratio"].values for _, g in ext.groupby("cluster")]
+kw_ext = stats.kruskal(*groups)
+print(f"Kruskal-Wallis: H = {kw_ext.statistic:.2f}, p = {kw_ext.pvalue:.2e}\n")
+table = ext.groupby("cluster")["job_ratio"].agg(["count", "median"]).round(2)
+table.index = [CLUSTER_NAMES[c] for c in table.index]
+print(table, "\n")
+
+# 업무형과 주거형만 따로 비교 (Mann-Whitney U test)
+mw = stats.mannwhitneyu(ext.loc[ext["cluster"] == 3, "log_job_ratio"],
+                        ext.loc[ext["cluster"] == 0, "log_job_ratio"], alternative="greater")
+print(f"업무형 > 주거형 (Mann-Whitney U, 단측): p = {mw.pvalue:.2e}")
+
+fig, ax = plt.subplots(figsize=(8, 4.5))
+sns.boxplot(data=ext, x="cluster", y="log_job_ratio", hue="cluster",
+            palette=palette, legend=False, ax=ax)
+ax.axhline(0, color="red", ls="--")   # 종사자 수 = 거주 인구
+ax.set_xticks(range(K))
+ax.set_xticklabels([f"{c}: {CLUSTER_NAMES[c]}" for c in range(K)])
+ax.set_xlabel("군집")
+ax.set_ylabel("log10(종사자 수 / 거주 인구)")
+ax.set_title("역이 속한 행정동의 직장 밀도")
+plt.show()
+
+# 분석한 516개 역 가운데 약 210개는 경부선, 경원선, 수인선처럼 **서울 밖**(수원, 인천, 의정부 등)에 있는 역이어서 서울 행정동 통계와 연결할 수 없습니다. 그래서 서울 안에 있는 301개 역만으로 비교했습니다.
+#
+# 결과는 군집 이름을 강하게 뒷받침합니다.
+#
+# - **업무형** 역이 속한 동은 종사자 수가 거주 인구의 **약 2.9배**(중앙값)입니다. 사는 사람보다 일하는 사람이 세 배 가까이 많은 동네라는 뜻입니다.
+# - **번화가·거점형**은 0.90으로, 일하는 사람과 사는 사람이 비슷합니다. 상업 시설과 주거가 섞인 지역이라는 해석과 맞습니다.
+# - **주거·환승 혼합형**은 0.41, **주거형**은 0.27입니다. 주거형 역 주변에는 일하는 사람 1명당 사는 사람이 약 4명입니다.
+#
+# 네 군집의 순서가 출근 지수의 순서와 정확히 같고, Kruskal-Wallis test의 p-value는 약 5.5 × 10⁻³¹로 매우 작습니다. 업무형과 주거형만 비교한 단측 [Mann-Whitney U test](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.mannwhitneyu.html)에서도 p-value가 약 9 × 10⁻²⁴입니다. 따라서 null hypothesis를 reject하고, **업무형 역 주변에는 실제로 직장이 훨씬 많다**고 결론 내립니다.
+#
+# 이 검증이 중요한 이유는 사용한 데이터가 지하철과 전혀 관계없는 행정 통계이기 때문입니다. 교통카드 기록에서 찾은 패턴이 사업체 조사와 주민등록 통계라는 독립된 출처와 일치한다는 것은, 군집 이름이 단지 역 이름을 보고 붙인 인상이 아니라 실제 도시 구조를 반영한다는 근거가 됩니다.
+#
+# 다만 한계도 있습니다. 행정동 경계는 역 주변 생활권과 정확히 일치하지 않습니다. 동 경계 근처에 있는 역은 실제 이용객이 오가는 범위의 절반만 반영될 수 있습니다. 역 반경 500m 안의 사업체와 인구를 집계하면 더 정확한 비교가 가능할 것입니다.
+
 # <a id="sec9"></a>
 #
 # ## 9. Decision tree: 군집을 간단한 규칙으로 설명하기
@@ -815,14 +941,14 @@ print("\n" + export_text(final_tree, feature_names=FEATURES, decimals=3))
 #
 # 1. **역의 성격은 규모가 아니라 "언제 타고 언제 내리는가"에 있다.** 한 달 이용객이 비슷한 신림과 여의도는 시간대 패턴이 정반대였습니다.
 # 2. **서울의 역은 네 가지 유형으로 나눌 수 있다.** 주거형(171개), 주거·환승 혼합형(179개), 번화가·거점형(100개), 업무형(66개)입니다. 업무형 역은 전체의 13%에 불과하지만, 강남, 여의도, 종로와 시청 일대 도심, 성수, 가산디지털단지처럼 소수의 지역에 모여 출근 시간마다 서울 곳곳의 사람들을 끌어들입니다.
-# 3. **이 구분은 다른 데이터로도 확인된다.** 휴일에는 지하철 이용객이 유의하게 줄어들며(paired t-test, p < 0.001), 그 감소 폭은 업무형 역에서 가장 크고 번화가·거점형 역에서 가장 작습니다(ANOVA, p < 0.001).
+# 3. **이 구분은 다른 데이터로도 확인된다.** 휴일에는 지하철 이용객이 유의하게 줄어들며(paired t-test, p < 0.001), 그 감소 폭은 업무형 역에서 가장 크고 번화가·거점형 역에서 가장 작습니다(ANOVA, p < 0.001). 또한 행정 통계와 비교하면, 업무형 역이 속한 동은 종사자 수가 거주 인구의 약 2.9배이고 주거형 역이 속한 동은 0.27배로, 군집 이름이 실제 도시 구조와 일치합니다(Kruskal-Wallis, p < 0.001).
 # 4. **역의 성격은 연속적인 스펙트럼이다.** 출근 지수와 PCA 지도는 주거지와 업무지 사이에 뚜렷한 경계가 없다는 것을 보여 줍니다. 이는 많은 지역에 주거와 업무가 어느 정도 섞여 있다는 서울의 현실을 반영합니다.
 #
 # ### 한계와 더 해 볼 만한 것
 #
 # - **교통카드 데이터의 한계**: 이 데이터는 승차와 하차 인원만 알려 줄 뿐, 한 사람이 어디서 타서 어디서 내렸는지(출발지와 목적지 쌍)는 알려 주지 않습니다. 출발지-목적지(OD) 데이터가 있다면 "신림에서 탄 사람들이 어디로 출근하는지"까지 분석할 수 있습니다.
 # - **환승역 문제**: 환승 인원이 승하차 집계에 어떻게 반영되는지에 따라 대형 환승역의 패턴이 왜곡될 수 있습니다.
-# - **공간 정보 추가**: 역의 위도와 경도 데이터를 합쳐 [folium](https://python-visualization.github.io/folium/) 같은 라이브러리로 지도 위에 군집을 표시하면, 업무형 역이 어떤 축을 따라 모여 있는지 한눈에 볼 수 있을 것입니다.
+# - **공간 분석 보완**: 이 튜토리얼에서는 역을 행정동 단위로 행정 통계와 연결했고, 서울 밖 역은 비교에서 빠졌습니다. 역 반경 500m 단위로 사업체와 인구를 집계하고 경기도 통계까지 합치면 더 정확하고 넓은 검증이 가능합니다. 또 [folium](https://python-visualization.github.io/folium/) 같은 라이브러리로 지도 위에 군집을 표시하면, 업무형 역이 어떤 축을 따라 모여 있는지 한눈에 볼 수 있을 것입니다.
 # - **시간에 따른 변화**: 시간대별 데이터는 2015년부터 있으므로, 같은 분석을 연도별로 반복하면 코로나19 이후 재택근무가 출근 패턴을 어떻게 바꿨는지, 새 업무지구(예: 성수, 마곡)가 언제부터 업무형으로 바뀌었는지 추적할 수 있습니다.
 #
 # ### 더 공부하고 싶다면
